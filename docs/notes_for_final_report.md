@@ -1,0 +1,98 @@
+## Design Decisions: 5-Token Shingling and Stable Hashing
+
+### 1. Shingle Size (k = 5)
+
+Each C/C++ program is tokenized using Pygments, ignoring comments, whitespace, and line breaks while preserving identifiers, keywords, operators, and literals.
+
+We selected **5-token shingles (k = 5)**, following the methodology of our reference project. Each shingle consists of five consecutive tokens, and all shingles are stored in a Python `set` to eliminate duplicates.
+
+Using sets allows us to calculate Jaccard similarity based on the unique token sequences shared between programs.
+
+A shingle size of 5 provides a balance between capturing meaningful local code patterns and avoiding excessively short sequences that may occur frequently in unrelated programs. However, the choice is a fixed design parameter rather than a demonstrated optimum.
+
+### 2. Stable Shingle Representation
+
+Before applying MinHash, each shingle is converted into a numerical identifier.
+
+We first concatenate the tokens into a single string, prefixing each token with its length:
+
+**Example:**
+
+```python
+("int", "x", "=", "1", ";")
+```
+
+Becomes:
+
+```text
+3:int1:x1:=1:11:;
+```
+
+Including token lengths prevents ambiguity during concatenation. For example, `("ab", "c")` and `("a", "bc")` would both produce `"abc"` using simple concatenation, but their length-prefixed representations are different.
+
+### 3. Why BLAKE2b?
+
+We use Python's `hashlib.blake2b` to generate a stable 32-bit identifier for each shingle:
+
+```python
+digest = hashlib.blake2b(
+    text.encode("utf-8"),
+    digest_size=4
+)
+```
+
+BLAKE2b was selected for three reasons:
+
+- **Determinism:** identical shingles produce the same numerical identifier across executions and processes.
+- **Hash distribution:** BLAKE2b provides well-distributed hash values, reducing systematic patterns in the identifiers used by MinHash.
+- **Compact representation:** a 4-byte digest produces a 32-bit identifier, reducing the size of the shingle representation.
+
+Python's built-in `hash()` was not selected because its output for strings can change between processes and executions due to hash randomization.
+
+Using BLAKE2b also avoids maintaining a global dictionary mapping every distinct shingle to a unique integer, which simplifies reproducible parallel processing.
+
+### 4. Connection to MinHash
+
+The numerical shingle identifiers are used as inputs to the MinHash hash functions:
+
+\[
+h_i(x) = (a_i x + b_i) \bmod p
+\]
+
+where \(x\) is a 32-bit shingle identifier and \(p\) is a prime number.
+
+Each MinHash function produces a minimum hash value over the program's set of shingle IDs. These minimum values form the MinHash signature, which is used to estimate Jaccard similarity.
+
+It is important to distinguish between **shingle hashing** and **MinHash**:
+
+- Shingle hashing converts token sequences into stable numerical identifiers.
+- MinHash applies multiple hash functions to those identifiers to create compact similarity signatures.
+
+**Limitation:** 32-bit shingle identifiers are not guaranteed to be unique. Hash collisions are possible and may slightly affect the representation and similarity estimates. This trade-off was accepted to keep the implementation compact and reproducible.
+
+### MinHash: Prime Number and Hash Parameters
+
+**Prime number selection**
+
+- We use `MINHASH_PRIME = 4294967311`, the smallest prime greater than \(2^{32}\).
+- Since our shingle IDs are 32-bit integers, all IDs are smaller than this prime.
+- The modulo operation keeps hash values within `[0, p-1]`.
+- With `a ≠ 0` and `p` prime, each linear hash function avoids collisions between distinct 32-bit shingle IDs.
+
+**Hash function parameters (NumPy)**
+
+- We use `numpy.random.default_rng(seed)` to generate the coefficients `a` and `b` for the MinHash functions.
+- Each function follows \(h_i(x) = (a_i x + b_i) \bmod p\).
+- `a` is randomly selected from `[1, 2³²-1]` and `b` from `[0, 2³²-1]`.
+- We use `np.uint64` to prevent arithmetic overflow during hash calculations.
+- A fixed random seed ensures reproducibility. The same hash parameters must be used for all programs being compared.
+- Our reference configuration uses **256 hash functions**, producing MinHash signatures of 256 values.
+
+### Why NumPy Arrays for MinHash?
+
+- We use **NumPy arrays (`np.uint64`)** to store the hash coefficients `a` and `b`, the shingle IDs during computation, and the resulting MinHash signatures.
+- NumPy supports **vectorized operations**, allowing us to calculate multiple hash functions over multiple shingle IDs simultaneously instead of using nested Python loops.
+- We use `uint64` because multiplying two 32-bit values and adding a 32-bit coefficient can require up to 64 bits, preventing arithmetic overflow.
+- NumPy arrays provide efficient numerical storage and computation, which is important when processing thousands of programs.
+- Each MinHash signature is stored as an array of **256 values**, making similarity comparisons straightforward and efficient.
+- **NumPy vectorization was selected to reduce Python loop overhead when computing multiple MinHash functions over shingle IDs. Broadcasting enables efficient matrix operations, while np.min(axis=1) generates the final signature. This improves computational efficiency at the cost of temporary matrix memory.**
