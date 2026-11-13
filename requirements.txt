@@ -1,0 +1,6 @@
+numpy
+pandas
+Pygments
+datasets
+matplotlib
+pytest
