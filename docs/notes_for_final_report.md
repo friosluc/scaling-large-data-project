@@ -96,3 +96,19 @@ It is important to distinguish between **shingle hashing** and **MinHash**:
 - NumPy arrays provide efficient numerical storage and computation, which is important when processing thousands of programs.
 - Each MinHash signature is stored as an array of **256 values**, making similarity comparisons straightforward and efficient.
 - **NumPy vectorization was selected to reduce Python loop overhead when computing multiple MinHash functions over shingle IDs. Broadcasting enables efficient matrix operations, while np.min(axis=1) generates the final signature. This improves computational efficiency at the cost of temporary matrix memory.**
+
+### MinHash Accuracy Evaluation (E3)
+
+We evaluated MinHash accuracy using 1,000 randomly sampled pairs of real POJ-104 programs: 500 pairs from the same class and 500 from different classes. All programs were represented using sets of 5-token shingles. Exact Jaccard similarity was used as the reference, and MinHash estimates were compared using signature lengths of 64, 128, and 256 hash functions. The same pairs and hash functions were reused across configurations, with a fixed random seed of 42 for reproducibility.
+
+**Results (MAE / RMSE):**
+
+| Signature length | Same class | Different class |
+|---|---|---|
+| 64 | 0.0244 / 0.0325 | 0.0140 / 0.0192 |
+| 128 | 0.0169 / 0.0223 | 0.0102 / 0.0139 |
+| 256 | 0.0113 / 0.0152 | 0.0071 / 0.0095 |
+
+**Key findings:** Increasing the signature length from 64 to 256 reduced MAE by approximately 53.6% for same-class pairs and 49.0% for different-class pairs. Errors were consistently higher for same-class pairs. These results support the expected improvement in MinHash estimation accuracy as the number of hash functions increases, at the cost of longer signatures.
+
+**Limitation:** Results are based on one random sample and one seed; variability across multiple runs was not evaluated.
