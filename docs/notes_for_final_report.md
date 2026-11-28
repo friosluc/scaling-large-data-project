@@ -70,7 +70,7 @@ It is important to distinguish between **shingle hashing** and **MinHash**:
 
 **Limitation:** 32-bit shingle identifiers are not guaranteed to be unique. Hash collisions are possible and may slightly affect the representation and similarity estimates. This trade-off was accepted to keep the implementation compact and reproducible.
 
-### MinHash: Prime Number and Hash Parameters
+## MinHash: Prime Number and Hash Parameters
 
 **Prime number selection**
 
@@ -88,7 +88,7 @@ It is important to distinguish between **shingle hashing** and **MinHash**:
 - A fixed random seed ensures reproducibility. The same hash parameters must be used for all programs being compared.
 - Our reference configuration uses **256 hash functions**, producing MinHash signatures of 256 values.
 
-### Why NumPy Arrays for MinHash?
+## Why NumPy Arrays for MinHash?
 
 - We use **NumPy arrays (`np.uint64`)** to store the hash coefficients `a` and `b`, the shingle IDs during computation, and the resulting MinHash signatures.
 - NumPy supports **vectorized operations**, allowing us to calculate multiple hash functions over multiple shingle IDs simultaneously instead of using nested Python loops.
@@ -97,9 +97,13 @@ It is important to distinguish between **shingle hashing** and **MinHash**:
 - Each MinHash signature is stored as an array of **256 values**, making similarity comparisons straightforward and efficient.
 - **NumPy vectorization was selected to reduce Python loop overhead when computing multiple MinHash functions over shingle IDs. Broadcasting enables efficient matrix operations, while np.min(axis=1) generates the final signature. This improves computational efficiency at the cost of temporary matrix memory.**
 
-### MinHash Accuracy Evaluation (E3)
+## MinHash Accuracy Evaluation (E3)
 
-We evaluated MinHash accuracy using 1,000 randomly sampled pairs of real POJ-104 programs: 500 pairs from the same class and 500 from different classes. All programs were represented using sets of 5-token shingles. Exact Jaccard similarity was used as the reference, and MinHash estimates were compared using signature lengths of 64, 128, and 256 hash functions. The same pairs and hash functions were reused across configurations, with a fixed random seed of 42 for reproducibility.
+The evaluation used 1,000 program pairs (500 same-class and 500 different-class) to balance the two comparison groups and keep computational costs manageable. This sample was intended to evaluate how MinHash estimation error changes with signature length, rather than to statistically represent all approximately 1.35 billion possible pairs in POJ-104.
+
+The experiment used a fixed random seed (42) for reproducibility. However, only one sample was evaluated, without confidence intervals or repeated sampling. Therefore, the results support the observed accuracy trend but should not be interpreted as population-wide error estimates.
+
+All programs were represented using sets of 5-token shingles. Exact Jaccard similarity was used as the reference, and MinHash estimates were compared using signature lengths of 64, 128, and 256 hash functions. The same pairs and hash functions were reused across configurations, with a fixed random seed of 42 for reproducibility.
 
 **Results (MAE / RMSE):**
 
@@ -112,3 +116,42 @@ We evaluated MinHash accuracy using 1,000 randomly sampled pairs of real POJ-104
 **Key findings:** Increasing the signature length from 64 to 256 reduced MAE by approximately 53.6% for same-class pairs and 49.0% for different-class pairs. Errors were consistently higher for same-class pairs. These results support the expected improvement in MinHash estimation accuracy as the number of hash functions increases, at the cost of longer signatures.
 
 **Limitation:** Results are based on one random sample and one seed; variability across multiple runs was not evaluated.
+
+## LSH Evaluation — Candidate Reduction and Recall@10
+
+**Objective:** Evaluate the trade-off between candidate reduction and retrieval quality using different LSH banding configurations.
+
+**Methodology:**
+
+- Dataset: POJ-104, using 5,200 programs sampled from the cleaned dataset (50 programs from each of the 104 classes).
+- Queries: 104 programs, one from each class, evaluated against the remaining 5,199 indexed programs.
+- Preprocessing: Tokenization and sets of 5-token shingles.
+- MinHash: 256 hash functions, using random seed 42.
+- LSH implementation: Traditional banding with BLAKE2b hashing of each band into buckets.
+- Ground truth: The 10 most similar programs for each query, determined using Exact Jaccard similarity.
+- Metrics: Average candidate count, comparison reduction, and Recall@10.
+- Configurations: 64 bands × 2 rows, 128 bands × 2 rows, and 64 bands × 4 rows.
+
+The same dataset sample, queries, MinHash signatures, and Exact Jaccard ground truth were reused across all configurations.
+
+**Experimental Results:**
+
+| LSH Configuration | Average Candidates | Comparison Reduction | Average Recall@10 |
+|---|---:|---:|---:|
+| 64 × 2 | 340.84 | 93.44% | 0.6913 |
+| 128 × 2 | 569.98 | 89.04% | 0.8587 |
+| 64 × 4 | 3.50 | 99.93% | 0.0962 |
+
+**Key Findings:**
+
+Increasing the number of bands from 64 to 128 while keeping two rows per band improved Recall@10 from 0.6913 to 0.8587, at the cost of increasing the average number of candidates.
+
+Increasing the number of rows per band from two to four made LSH considerably more selective. Although the 64 × 4 configuration achieved a 99.93% comparison reduction, Recall@10 dropped to 0.0962.
+
+These results demonstrate the trade-off between candidate reduction and retrieval quality. Among the tested configurations, **128 × 2 provided the highest Recall@10 while still avoiding approximately 89% of exhaustive similarity comparisons**.
+
+**Limitations:**
+
+The experiment used a stratified sample of 5,200 programs and only 104 queries, rather than evaluating the complete POJ-104 dataset. Results were obtained with a single random seed and without repeated sampling or confidence intervals.
+
+The comparison reduction metric estimates the number of pairwise similarity comparisons that could be avoided by evaluating only LSH candidates. Exhaustive Exact Jaccard comparisons were still performed to establish the ground truth. Index construction time, hashing overhead, and memory consumption were not evaluated. Index construction time, hashing overhead, and memory consumption were not evaluated in this experiment.
