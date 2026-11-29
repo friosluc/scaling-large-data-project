@@ -41,11 +41,12 @@ def build_lsh_index(signatures, n_bands=64, rows_per_band=2):
     bands = split_into_bands(signatures, n_bands, rows_per_band)
     buckets = {} # empty dictionary to hold LSH buckets
 
+    empty_signatures = np.all(signatures == MINHASH_PRIME, axis=1) # Identify programs with empty MinHash signatures
     for band_id in range(n_bands): # iterate over each band
         for program_id in range(signatures.shape[0]): # iterate over each program
 
             # Do not index programs with empty MinHash signatures
-            if np.all(signatures[program_id] == MINHASH_PRIME):
+            if empty_signatures[program_id]:
                 continue
 
             bucket_id = hash_band(bands[band_id, program_id])
