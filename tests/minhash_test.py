@@ -67,3 +67,20 @@ def test_empty_signature():
     assert estimate_jaccard(a, b) == 0.0
 
 
+# Added by Gautam Patel. test_empty_signature above (and test_empty_signatures in
+# lsh_test.py) build the empty signature by hand with MINHASH_PRIME, so they never
+# check what minhash_signature itself returns for a program with no shingles
+# (e.g., fewer than 5 tokens). minhash_signature used to fill it with uint32 max
+# (4294967295) instead of MINHASH_PRIME, so the empty check in estimate_jaccard
+# and build_lsh_index never matched and two empty programs got an estimate of 1.0.
+# This test goes through the real function so that mismatch is caught. The
+# expected value 0.0 matches the exact baseline: jaccard(set(), set()) == 0.0.
+def test_empty_program_signature():
+    a, b = make_hash_params(32, seed=42)
+
+    empty = minhash_signature(set(), a, b)
+
+    assert np.all(empty == MINHASH_PRIME)
+    assert estimate_jaccard(empty, empty) == 0.0
+
+

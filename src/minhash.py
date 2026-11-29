@@ -22,7 +22,13 @@ def minhash_signature(shingle_ids, a, b):
     ids = np.array(list(shingle_ids), dtype=np.uint64) # Convert shingle IDs to a NumPy array of 64-bit unsigned integers
 
     if len(ids) == 0:
-        return np.full(a.shape, np.iinfo(np.uint32).max, dtype=np.uint32) # Return a vector of maximum 32-bit unsigned integers if no shingles are present
+        # Modified by Gautam Patel: this used to return uint32 max (4294967295), but
+        # estimate_jaccard and build_lsh_index check for MINHASH_PRIME to detect empty
+        # programs, so the check never matched and two empty programs got Jaccard 1.0.
+        # MINHASH_PRIME is a safe sentinel because real hash values are taken
+        # mod MINHASH_PRIME and are always smaller than it. uint64 matches the dtype
+        # of non-empty signatures. See test_empty_program_signature in minhash_test.py.
+        return np.full(a.shape, MINHASH_PRIME, dtype=np.uint64)
 
     hashes = (a[:, None] * ids[None, :] + b[:, None]) % MINHASH_PRIME # Compute the hash values for each combination of hash function and shingle ID
 
