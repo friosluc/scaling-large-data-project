@@ -9,8 +9,11 @@ from src.preprocessing import tokenize_code, make_shingles_set
 from src.similarity import jaccard
 from src.minhash import (make_shingle_ids, make_hash_params,
                          minhash_signature, estimate_jaccard)
+import matplotlib.pyplot as plt
+
 # Experiment with 1000 pairs
 # 500 from same class and 500 from different class
+
 #Exact Jaccard vs Estimated Jaccard using MinHash
 
 def main():
@@ -65,14 +68,14 @@ def main():
     errors = {(group, k): []for group in ("Same class", "Different class")
               for k in (64, 128, 256)}
 
+    jaccard_values = {"Same class": [], "Different class": []} # Store Exact Jaccard values for each group
+
     for i, j, group in pairs:
         exact = jaccard(shingle_sets[i], shingle_sets[j])
+        jaccard_values[group].append(exact) # Store the Exact Jaccard similarity for the current pair
 
         for k in (64, 128, 256):
-            estimated = estimate_jaccard(
-                signatures[i][:k],
-                signatures[j][:k]
-            )
+            estimated = estimate_jaccard(signatures[i][:k], signatures[j][:k])
             errors[(group, k)].append(abs(exact - estimated)) # total of 3000 errors expected (500 queries * 2 pairs per query * 3 hash sizes)
 
     # Summarize MAE and RMSE
@@ -95,6 +98,49 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     results_df.to_csv(output, index=False)
 
+    # Summarize Exact Jaccard similarity for each group
+    jaccard_results = []
+
+    for group, values in jaccard_values.items():
+        values = np.array(values)
+
+        jaccard_results.append({"group": group,
+                                "pairs": len(values),
+                                "mean": np.mean(values),
+                                "median": np.median(values),
+                                "std": np.std(values),
+                                "p25": np.percentile(values, 25),
+                                "p75": np.percentile(values, 75),
+                                "p95": np.percentile(values, 95)})
+
+    # Display and save Exact Jaccard statistics
+    jaccard_df = pd.DataFrame(jaccard_results)
+    print(jaccard_df.to_string(index=False))
+
+    output = Path("experiments/results/jaccard_distribution.csv")
+    jaccard_df.to_csv(output, index=False)
+
+    # Plot Exact Jaccard distribution for each group
+    plt.figure(figsize=(8, 5))
+
+    # Use the same bins to make both distributions comparable
+    bins = np.linspace(0, 1, 51)
+
+    for group, values in jaccard_values.items():
+        plt.hist(values, bins=bins, alpha=0.5, label=group)
+
+    # configure plot
+    plt.xlabel("Exact Jaccard Similarity")
+    plt.ylabel("Number of pairs")
+    plt.title("Jaccard Similarity Distribution")
+    plt.legend()
+    plt.tight_layout()
+
+    # Save the plot as a PNG file
+    plt.savefig("experiments/results/jaccard_distribution.png", dpi=300)
+
+    plt.show()
+    plt.close()
 
 if __name__ == "__main__":
     main()

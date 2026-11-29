@@ -229,3 +229,17 @@ The reported speedup compares search execution times only. It excludes preproces
 The memory measurements represent process RSS at specific points during execution, not peak memory consumption or exact per-object memory usage.
 
 Recall@10 measures how many true Top-10 neighbors were included among the retrieved LSH candidates. It does not assess program classification or clone-detection accuracy.
+
+## Exact Jaccard Similarity Distribution
+
+Using the same 1,000 program pairs from the MinHash error experiment (500 same-class and 500 different-class pairs), we evaluated the distribution of Exact Jaccard similarity.
+
+Same-class programs showed a mean similarity of 0.0780 and a median of 0.0664, compared to 0.0292 and 0.0264 for different-class programs, respectively.
+
+Although same-class programs tend to be more similar, their absolute lexical similarity is relatively low. The distributions also overlap, indicating that programs solving the same problem may use different implementations and that programs from different classes may share common code structures.
+
+These results help explain why restrictive LSH banding configurations may miss relevant programs.
+
+Results are available in:
+- `experiments/results/jaccard_distribution.csv`
+- `experiments/results/jaccard_distribution.png`
