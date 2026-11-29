@@ -155,3 +155,77 @@ These results demonstrate the trade-off between candidate reduction and retrieva
 The experiment used a stratified sample of 5,200 programs and only 104 queries, rather than evaluating the complete POJ-104 dataset. Results were obtained with a single random seed and without repeated sampling or confidence intervals.
 
 The comparison reduction metric estimates the number of pairwise similarity comparisons that could be avoided by evaluating only LSH candidates. Exhaustive Exact Jaccard comparisons were still performed to establish the ground truth. Index construction time, hashing overhead, and memory consumption were not evaluated. Index construction time, hashing overhead, and memory consumption were not evaluated in this experiment.
+
+## Full-Dataset Performance and Memory Evaluation
+
+**Objective:** Evaluate runtime, memory consumption, scalability, and retrieval quality of MinHash and LSH on the complete POJ-104 dataset, comparing LSH-based search against exhaustive Exact Jaccard search.
+
+**Methodology:**
+
+- Dataset: 52,000 programs across 104 classes.
+- Queries: 104 programs, one randomly selected from each class using seed 42.
+- Preprocessing: Tokenization and sets of 5-token shingles, converted into stable numerical identifiers.
+- MinHash: 256 hash functions with random seed 42.
+- LSH configuration: 128 bands × 2 rows, using all 52,000 signatures.
+- Exact Jaccard baseline: Each query was compared against the other 51,999 programs to identify the 10 most similar programs.
+- LSH search: Candidate retrieval followed by Exact Jaccard similarity calculations and ranking of retrieved candidates.
+- Metrics: Runtime, process memory consumption, average candidate count, comparison reduction, Recall@10, and search speedup.
+
+The experiment used the same preprocessing representation for Exact Jaccard and LSH. All 104 queries were evaluated against the complete dataset.
+
+**Runtime Results:**
+
+| Operation | Total Time |
+|---|---:|
+| Preprocessing | 274.84 s |
+| Exact Jaccard search (104 queries) | 84.8540 s |
+| MinHash signature generation | 16.01 s |
+| LSH index construction | 40.88 s |
+| LSH search (104 queries) | 9.2187 s |
+
+**Memory Results:**
+
+| Stage | Process Memory (MiB) | Memory Increase (MiB) |
+|---|---:|---:|
+| Preprocessing | 1,106.52 | 899.16 |
+| MinHash generation | 1,223.41 | 103.14 |
+| LSH index construction | 2,415.09 | 1,191.68 |
+
+The MinHash signature matrix contained 52,000 × 256 values stored as `np.uint64`, occupying 101.56 MiB.
+
+The constructed LSH index contained 4,128,093 buckets and 6,656,000 total bucket entries.
+
+Memory measurements were obtained using `psutil` and represent the resident memory (RSS) of the Python process after each stage. Memory increases represent observed changes in process memory rather than the exact independent sizes of individual data structures.
+
+**Search Performance Results:**
+
+| Metric | Result |
+|---|---:|
+| Total queries | 104 |
+| Exhaustive Exact Jaccard comparisons | 5,407,896 |
+| Average LSH candidates per query | 5,181.55 |
+| Comparison reduction | 90.04% |
+| Average Exact Jaccard search time | 0.8159 s |
+| Average LSH search time | 0.0886 s |
+| Average Recall@10 | 0.9404 |
+| Search speedup | 9.20× |
+
+**Key Findings:**
+
+LSH reduced the number of Exact Jaccard comparisons by approximately 90.04%, while recovering 94.04% of the true Top-10 neighbors on average.
+
+For the 104 queries, exhaustive Exact Jaccard search required 84.8540 seconds, compared with 9.2187 seconds for LSH-based search. This corresponds to a search speedup of approximately 9.20×.
+
+The performance improvement comes at the cost of additional preprocessing, MinHash signature generation, LSH index construction, and memory consumption. The index construction alone increased observed process memory by approximately 1,191.68 MiB.
+
+The results demonstrate that LSH can substantially reduce similarity search time on the complete POJ-104 dataset while maintaining high candidate Recall@10. The benefit is particularly relevant when the constructed index can be reused for multiple searches.
+
+**Limitations:**
+
+The experiment used one query per class, a single random seed, and one measured execution. Results may vary with different query selections, system conditions, or LSH configurations.
+
+The reported speedup compares search execution times only. It excludes preprocessing, MinHash generation, and LSH index construction costs.
+
+The memory measurements represent process RSS at specific points during execution, not peak memory consumption or exact per-object memory usage.
+
+Recall@10 measures how many true Top-10 neighbors were included among the retrieved LSH candidates. It does not assess program classification or clone-detection accuracy.
