@@ -243,3 +243,16 @@ These results help explain why restrictive LSH banding configurations may miss r
 Results are available in:
 - `experiments/results/jaccard_distribution.csv`
 - `experiments/results/jaccard_distribution.png`
+
+### Full Dataset Retrieval Evaluation
+
+Results are available in `experiments/results/performance_evaluation.csv`.
+
+Key observations:
+- The (64, 2) configuration provides a strong balance between retrieval quality, search speed, and memory usage.
+- The (128, 2) configuration achieves the highest candidate recall while maintaining precision comparable to Exact Jaccard.
+- The (64, 4) configuration is too restrictive for this dataset despite its substantial search speedup.
+- Search speedup excludes MinHash signature generation and LSH index construction.
+- RSS measurements represent process memory snapshots, not peak memory or isolated index size.
+- Slight improvements in LSH precision over Exact Jaccard are possible because relevance is determined by class labels rather than syntactic similarity.
+- Index construction time decreased after optimizing empty signature checks, although execution conditions were not controlled between runs.
