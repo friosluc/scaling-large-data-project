@@ -36,3 +36,16 @@ Provided feedback and I ensured to look at every line of feedback and decided if
 or not. Mainly code improvements or suggestions were ignored as the experiments take some time 
 to run, due to time constraints unless it was something that defied the desired results or 
 experiments I changed it
+
+**Tirth Parmar**
+- I wrote the initial C/C++ tokenizer for the preprocessing pipeline. It converted source
+  code into tokens used to form overlapping five-token shingles. No generative AI was used
+  for this component. The current implementation uses Pygments `CppLexer`.
+- I used ChatGPT through OpenAI Codex to rerun the retrieval benchmark with 104 queries
+  against all 52,000 POJ-104 programs. I compared recall, precision, and candidate counts
+  with the saved results and confirmed that they matched.
+- I used ChatGPT to help interpret the timing results, including the cost of generating
+  MinHash signatures, building the LSH index, and running queries.
+- I used Codex to generate and test prototypes for top-K ranking and parallel MinHash
+  processing in my local copy. These prototypes were not merged into the submitted project.
+- I reviewed all AI-generated output and checked the results myself before relying on them.
