@@ -37,6 +37,23 @@ or not. Mainly code improvements or suggestions were ignored as the experiments 
 to run, due to time constraints unless it was something that defied the desired results or 
 experiments I changed it
 
+**Gautam Patel**
+- I asked Claude to audit the repository against our proposal. It found that
+  `minhash_signature` filled empty signatures with `uint32` max (4294967295), while
+  `estimate_jaccard` and `build_lsh_index` check for `MINHASH_PRIME`, so two empty programs
+  received an estimated Jaccard of 1.0. It confirmed the bug by calling the functions on an
+  empty set.
+- I used Claude to rerun the three experiments on the fixed branch. The results matched the
+  saved CSV files, and no POJ-104 program has fewer than five tokens, so the fix did not change
+  any reported result.
+- I used Claude to estimate the time and memory needed to compute exact Jaccard similarity for
+  all pairs of programs, which supported evaluating on sampled queries instead.
+- Before the final report, I used Claude to compare the repository with the proposal, the
+  instructor's feedback and the project guidelines. I shared the gaps it found with the team as
+  suggestions; its draft documentation edits were not committed.
+- I reviewed all AI-generated output and checked it against the code before relying on it or
+  committing it.
+
 **Tirth Parmar**
 - I wrote the initial C/C++ tokenizer for the preprocessing pipeline. It converted source
   code into tokens used to form overlapping five-token shingles. No generative AI was used
