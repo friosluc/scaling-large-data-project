@@ -37,6 +37,13 @@ or not. Mainly code improvements or suggestions were ignored as the experiments 
 to run, due to time constraints unless it was something that defied the desired results or 
 experiments I changed it
 
+**Yug Dipakkumar Patel**
+Claude/Codex
+- AI helped me think through how to tackle my part of the project, and it filled some gaps in what I knew about Python multiprocessing. Once the team dropped PySpark for multiprocessing, I ran the experiments on my own. I tested different worker counts and dataset sizes and tracked how each one changed runtime and memory.
+- When I was working out how LSH band settings trade search speed against retrieval quality, I asked AI to help me make sense of it. I also had it look over my narration for Parts 7–9 so it read more smoothly. The explanations are still mine.
+- Used AI to explore pygments, CppLexer, from the import lex, and Comment.
+- Before we submitted, I went through the project outputs and checked them myself. Anything AI suggested was just a starting point for us to talk about. What actually went into the project was based on my own look at the work and the results.
+  
 **Gautam Patel**
 - I asked Claude to audit the repository against our proposal. It found that
   `minhash_signature` filled empty signatures with `uint32` max (4294967295), while
