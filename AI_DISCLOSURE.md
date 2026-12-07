@@ -73,3 +73,10 @@ Claude/Codex
 - I used Codex to generate and test prototypes for top-K ranking and parallel MinHash
   processing in my local copy. These prototypes were not merged into the submitted project.
 - I reviewed all AI-generated output and checked the results myself before relying on them.
+
+**AI disclosure for video**
+- Animation was processed after all of our results and input from the team creating the base 
+images and examples. Multiple AI models were used to animate and create parts of videos and 
+versioning of all the motions. After the final html file was generated, every generated 
+animation was from our source code and every animation followed our project design and 
+algorithms used. AI just created the animation.
