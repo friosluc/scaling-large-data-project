@@ -49,6 +49,11 @@ All core algorithms (shingling, Jaccard, MinHash, LSH banding, index constructio
 candidate retrieval) were implemented by the group. No external MinHash or LSH library
 (e.g., datasketch) is used.
 
+Supporting libraries: NumPy (vectorized computation), Pandas (dataset and result management),
+Hugging Face Datasets (dataset loading), Pygments (lexical analysis), hashlib (BLAKE2b hashing),
+`re` (token processing), `multiprocessing` (parallel processing), psutil (memory monitoring),
+Matplotlib (visualization), and pytest (unit testing).
+
 ## Repository Structure
 
 ```text
@@ -191,10 +196,10 @@ Generative AI tools were used in parts of this project. Their use is documented 
 
 | Member | Contributions |
 |---|---|
-| Fernando Javier Rios | Dataset inspection, loading, and cleaning; preprocessing enhancements; Jaccard similarity and MinHash; LSH implementation and optimization; parallel processing; experimental design and execution; scalability analysis; visualization; technical report. |
-| Gautam Patel | Correction of empty MinHash signature handling and associated regression tests. |
-| Tirth Parmar | Initial implementation of source code tokenization. |
-| Yug Patel | Initial repository setup and organization of the project directory structure. |
+| Fernando Javier Rios | Dataset inspection, loading and cleaning; preprocessing enhancements; Jaccard similarity and MinHash implementation; LSH implementation and optimization; parallel processing; experimental design and execution; scalability analysis; result visualization and technical report preparation. |
+| Gautam Patel | I performed analysis and cleaning of the POJ-104 dataset including tokenization, 5-shingles creation and pre-processing validation. I detected and removed a defect that caused an incorrect MinHash signature of the programs which were empty and also created a regression test. |
+| Tirth Parmar | I implemented the initial source-code tokenizer and reran the POJ-104 retrieval experiments to verify the results. I also reviewed the runtime measurements and helped explain how LSH index construction affects overall performance. |
+| Yug Patel | I ran experiments, analyzed runtime and memory usage, created visualizations, and documented how to reproduce the results. I also set up and managed the repository, organized the project directory, created milestones, and planned sprints. I worked with the team on integration, testing, analysis, and the final report. |
 
 ## References
 
